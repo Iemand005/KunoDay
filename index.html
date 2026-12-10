@@ -8,148 +8,67 @@
 	<script src="https://iemand005.github.io/LVOS/Scripts/WebComponents.js"></script>
 	<style>
 		:root {
-			--night: #1a1033;
-			--panel: #2b1a55;
-			--gold: #ffcf4a;
-			--pink: #ff5d8f;
-			--mint: #5ee6c0;
-			--cream: #fff4e0;
+			--night: #1a1033; --panel: #2b1a55; --gold: #ffcf4a; --pink: #ff5d8f; --mint: #5ee6c0; --cream: #fff4e0;
 			--h: 76px;
 		}
-
-		* {
-			box-sizing: border-box;
-		}
-
-		html,
+		* { box-sizing: border-box; }
+		html, body { height: 100%; margin: 0; }
 		body {
-			height: 100%;
-			margin: 0;
-		}
-
-		body {
-			background: var(--night);
-			color: var(--cream);
-			overflow-x: hidden;
+			background: var(--night); color: var(--cream); overflow-x: hidden;
 			font-family: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-			display: grid;
-			place-items: center;
-			text-align: center;
-			padding: 24px;
+			display: grid; place-items: center; text-align: center; padding: 24px;
 		}
-
-		main {
-			position: relative;
-			z-index: 1;
-			width: 100%;
-			max-width: 900px;
-		}
-
-		[hidden] {
-			display: none !important;
-		}
-
-		canvas {
-			position: fixed;
-			inset: 0;
-			width: 100%;
-			height: 100%;
-			pointer-events: none;
-			z-index: 0;
-		}
+		main { position: relative; z-index: 1; width: 100%; max-width: 900px; }
+		[hidden] { display: none !important; }
+		canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 
 		h1 {
-			margin: 0;
-			font-weight: 900;
-			line-height: .95;
-			letter-spacing: .01em;
-			font-size: clamp(2.6rem, 11vw, 7.5rem);
-			color: var(--gold);
+			margin: 0; font-weight: 900; line-height: .95; letter-spacing: .01em;
+			font-size: clamp(2.6rem, 11vw, 7.5rem); color: var(--gold);
 			text-shadow: .05em .05em 0 var(--pink);
 		}
+		h1 span { display: block; }
+		h1 .name { font-size: 1.25em; color: var(--cream); }
+		.note { margin: 2rem 0 0; font-size: 1.1rem; opacity: .75; }
 
-		h1 span {
-			display: block;
-		}
-
-		h1 .name {
-			font-size: 1.25em;
-			color: var(--cream);
-		}
-
-		.note {
-			margin: 2rem 0 0;
-			font-size: 1.1rem;
-			opacity: .75;
-		}
-
-		h2 {
-			margin: 0 0 1.5rem;
-			font-size: clamp(1.3rem, 4vw, 2rem);
-			font-weight: 700;
-		}
-
-		.clock {
-			display: flex;
-			justify-content: center;
-			gap: clamp(10px, 3vw, 28px);
-		}
-
-		.unit {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			gap: .6rem;
-		}
-
-		.unit label {
-			font-size: .95rem;
-			opacity: .8;
-		}
+		h2 { margin: 0 0 1.5rem; font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 700; }
+		.clock { display: flex; justify-content: center; gap: clamp(10px, 3vw, 28px); }
+		.unit { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+		.unit label { font-size: .95rem; opacity: .8; }
 
 		/* odometer digits */
 		time[is="odometer-display"] {
-			height: var(--h);
-			padding-inline: .3em;
-			background: var(--panel);
-			border-radius: 14px;
-			font-size: calc(var(--h) * .8);
-			line-height: var(--h);
-			font-weight: 800;
-			color: var(--gold);
-			font-variant-numeric: tabular-nums;
-			box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .08);
+			height: var(--h); padding-inline: .3em; background: var(--panel); border-radius: 14px;
+			font-size: calc(var(--h) * .8); line-height: var(--h); font-weight: 800;
+			color: var(--gold); font-variant-numeric: tabular-nums;
+			box-shadow: inset 0 0 0 2px rgba(255,255,255,.08);
 		}
-
 		span[is="odometer-track"] {
-			display: block;
-			flex: none;
-			white-space: pre;
-			line-height: var(--h);
+			display: block; flex: none; white-space: pre; line-height: var(--h);
 			transition: transform .9s cubic-bezier(.3, 1.4, .5, 1);
 		}
+		.snap span[is="odometer-track"] { transition: none !important; }
 
-		.snap span[is="odometer-track"] {
-			transition: none !important;
+		/* flying digits: each box swoops in from a different corner, then hovers */
+		.unit { animation: fly-in 1.2s cubic-bezier(.2, 1.25, .4, 1) backwards; }
+		.unit:nth-child(1) { --fx: -70vw; --fy: -60vh; --fr: -220deg; animation-delay: 0s; }
+		.unit:nth-child(2) { --fx: 70vw;  --fy: -50vh; --fr: 180deg;  animation-delay: .12s; }
+		.unit:nth-child(3) { --fx: -60vw; --fy: 60vh;  --fr: 240deg;  animation-delay: .24s; }
+		.unit:nth-child(4) { --fx: 70vw;  --fy: 50vh;  --fr: -160deg; animation-delay: .36s; }
+		@keyframes fly-in {
+			from { translate: var(--fx) var(--fy); rotate: var(--fr); scale: .2; opacity: 0; }
 		}
+		.unit time { animation: hover 2.8s ease-in-out 1.6s infinite alternate; }
+		.unit:nth-child(even) time { animation-delay: 2.4s; }
+		@keyframes hover {
+			from { translate: 0 0; rotate: -1.5deg; }
+			to   { translate: 0 -8px; rotate: 1.5deg; }
+		}
+		@media (prefers-reduced-motion: reduce) { .unit, .unit time { animation: none; } }
 
-		@media (max-width: 560px) {
-			:root {
-				--h: 52px;
-			}
-		}
-
-		@media (max-width: 380px) {
-			:root {
-				--h: 42px;
-			}
-		}
-
-		@media (prefers-reduced-motion: reduce) {
-			span[is="odometer-track"] {
-				transition: none;
-			}
-		}
+		@media (max-width: 560px) { :root { --h: 52px; } }
+		@media (max-width: 380px) { :root { --h: 42px; } }
+		@media (prefers-reduced-motion: reduce) { span[is="odometer-track"] { transition: none; } }
 	</style>
 </head>
 
@@ -177,197 +96,6 @@
 		</section>
 	</main>
 
-	<script>
-		class WindowElement extends HTMLDivElement {
-
-			constructor() {
-				super();
-				/** @type {Dialog | null} */
-				this.dialog = null;
-			}
-
-			/** @param {boolean} [enable] Enable maximization @param {() => void} [onEnd] */
-			toggleMaximizedVT(enable, onEnd) {
-				this.style.viewTransitionName = "window-fullscreen";
-				document.activeViewTransition?.skipTransition();
-
-				const toggle = () => this.classList.toggle("maximized", enable);
-				if (!("startViewTransition" in document)) {
-					toggle();
-					if (onEnd) onEnd();
-					return;
-				}
-
-				var transition = document.startViewTransition(toggle);
-				transition.ready.catch(ev => console.warn("transition interrupted:", ev));
-
-				const dialog = this.dialog;
-				transition.finished.finally(() => {
-					if (dialog && dialog.maximizeAnimations <= 1)
-						this.style.viewTransitionName = "";
-					if (dialog) dialog.maximizeAnimations--;
-					if (onEnd) onEnd();
-				});
-			}
-		}
-
-		class OdometerDigit extends HTMLSpanElement {
-			constructor() { super(); this.lineHeight = 40; }
-			/** @param {number} digit Digit value */
-			set value(digit) { this.style.transform = `translateY(-${digit * this.lineHeight}px)`; }
-		}
-
-		class OdometerDisplay extends HTMLTimeElement {
-			constructor() {
-				super();
-				/** @type {OdometerDigit[]} @readonly */
-				this.tracks = [];
-			}
-
-			connectedCallback() {
-				this.textContent = "";
-				this.style.display = "flex";
-				this.style.overflow = "hidden";
-			}
-
-			/**
-			 * Rebuilds the tracks: one for every digit, the groups separated by a colon.
-			 * @param {number[]} groups Number of digits in each group
-			 */
-			buildTracks(groups) {
-				this.textContent = "";
-				this.tracks.length = 0;
-
-				const height = this.clientHeight;
-				groups.forEach((digits, group) => {
-					for (let i = 0; i < digits; i++) {
-						const track = document.createElement("span", { is: "odometer-track" });
-						track.textContent = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9";
-						if (track instanceof OdometerDigit) {
-							if (height > 0) track.lineHeight = height;
-							this.tracks.push(track);
-						}
-						this.appendChild(track);
-					}
-					if (group < groups.length - 1) this.append(":");
-				});
-			}
-
-			/** @param {number} digits Number of digits */
-			init(digits) { this.buildTracks([digits]); }
-
-			/** @type {DigitGetter} */
-			getDigit = (value, pos) => Math.floor(value / Math.pow(10, pos)) % 10;
-
-			/** @param {number} value */
-			set value(value) { this.tracks.forEach((track, i) => track.value = this.getDigit(value, this.tracks.length - 1 - i)); }
-		}
-
-		class OdometerTime extends OdometerDisplay {
-
-			static get observedAttributes() { return ["datetime", "value"]; }
-
-			connectedCallback() {
-				if (!this.hasAttribute("value") && !this.hasAttribute("datetime") && this.textContent.trim())
-					this.setAttribute("value", this.textContent.trim());
-				this.buildTracks(this.groupSizes());
-				this.update();
-				this.style.overflow = "hidden";
-			}
-
-			/** Whether the digits come from the value attribute instead of the date. */
-			usingValue() { return this.hasAttribute("value"); }
-
-			/** The digits of each group: the groups of the value, or the hours, minutes and seconds. */
-			groups() {
-				if (!this.usingValue()) {
-					const date = new Date(this.dateTime);
-					return [date.getHours(), date.getMinutes(), date.getSeconds()].map(part => String(part || 0).padStart(2, "0"));
-				}
-				const parts = (this.getAttribute("value") || "00:00:00").split(":");
-				return parts.map((part, i) => String(parseInt(part, 10) || 0).padStart(i === 0 && parts.length === 4 ? 3 : 2, "0"));
-			}
-
-			/** The number of digits in each group. */
-			groupSizes() { return this.groups().map(group => group.length); }
-
-			/**
-			 * @param {string} name Name of the attribute
-			 * @param {string} oldValue Old value
-			 * @param {string} newValue New value
-			 */
-			attributeChangedCallback(name, oldValue, newValue) {
-				if (oldValue === newValue) return;
-				if (name === "value") return this.update();
-				if (name !== "datetime" || this.usingValue()) return;
-				if (this.tracks.length !== 6) this.buildTracks([2, 2, 2]);
-				this.update();
-			}
-
-			update() {
-				const digits = this.groups().join("").split("").map(Number);
-				this.tracks.forEach((track, i) => { if (digits[i] !== undefined) track.value = digits[i]; });
-			}
-		}
-
-		/** @type {CustomElementMap} */
-		let customElems;
-		/** @constant */
-		const customs = customElems = {
-			"window-div": { constructor: WindowElement, extends: "div" },
-			"odometer-track": { constructor: OdometerDigit, extends: "span" },
-			"odometer-display": { constructor: OdometerDisplay, extends: "time" },
-			"odometer-time": { constructor: OdometerTime, extends: "time" }
-		};
-
-		Object.entries(customElems).forEach(([name, c]) => {
-			if (!customElements.get(name)) customElements.define(name, c.constructor, c);
-		});
-
-		class Modern {
-			/**
-			 * Moves an element into a picture-in-picture window, and back when it closes.
-			 * @param {HTMLElement} el The element to move
-			 * @param {(pipWindow: Window)=>void} callback Called when the window is open
-			 * @param {string|string[]} [stylesheets] The stylesheets the window should use
-			 */
-			static toggleElementPip(el, callback, stylesheets) {
-				const pip = window.documentPictureInPicture;
-				if (!pip) return console.warn("Document Picture-in-Picture not supported in this browser.");
-				pip.window?.close();
-
-				const rect = el.getBoundingClientRect();
-				pip.requestWindow({ width: Math.round(rect.width) || 400, height: Math.round(rect.height) || 300 }).then(pipWindow => {
-					const parent = el.parentNode, sibling = el.nextSibling;
-					const sheets = ["./Styles/pip.css"];
-					if (stylesheets) sheets.push(...(Array.isArray(stylesheets) ? stylesheets : [stylesheets]));
-
-					Modern.loadStylesheets(pipWindow, sheets).then(() => pipWindow.dispatchEvent(new Event("resize")));
-					pipWindow.document.body.appendChild(el);
-					pipWindow.addEventListener("pagehide", () => parent && (sibling ? parent.insertBefore(el, sibling) : parent.appendChild(el)), { once: true });
-					callback(pipWindow);
-				});
-			}
-
-			/**
-			 * Loads stylesheets into a picture-in-picture window. The window is a document
-			 * of its own, so it needs the styles it should have.
-			 * @param {Window} pipWindow The window to load the stylesheets into
-			 * @param {string[]} stylesheets The stylesheets to load
-			 */
-			static loadStylesheets(pipWindow, stylesheets) {
-				const head = pipWindow.document.head || pipWindow.document.documentElement;
-				return Promise.all(stylesheets.map(stylesheet => new Promise(resolve => {
-					const link = pipWindow.document.createElement("link");
-					link.rel = "stylesheet";
-					link.href = new URL(stylesheet, document.baseURI).href;
-					link.addEventListener("load", resolve, { once: true });
-					link.addEventListener("error", resolve, { once: true });
-					head.appendChild(link);
-				})));
-			}
-		}
-	</script>
 	<script>
 		(() => {
 			const MONTH = 11, DAY = 11; // 10 December (month is 0-based)
