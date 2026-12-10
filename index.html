@@ -3,8 +3,8 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Kuno Birthday - Test</title>
-	<!-- Load the WebComponents script from GitHub as requested -->
+	<title>Kuno Birthday Countdown</title>
+	<!-- Load the WebComponents script from GitHub - has the right header -->
 	<script src="https://iemand005.github.io/LVOS/Scripts/WebComponents.js"></script>
 	<style>
 		body {
@@ -17,11 +17,16 @@
 			background: #1a1a2e;
 			color: #e94560;
 		}
-		.test-wrapper {
+		.countdown-wrapper {
 			text-align: center;
 			padding: 20px;
 		}
-		/* Style the odometer-time component */
+		.happy-birthday {
+			font-size: 24px;
+			margin-top: 20px;
+			display: none;
+		}
+		/* Style the odometer-time component - this is from the GitHub script's custom element */
 		odometer-time {
 			font-size: 48px;
 			padding: 20px 40px;
@@ -34,15 +39,122 @@
 	</style>
 </head>
 <body>
-	<!-- Test the odometer-time component with datetime attribute -->
-	<h2>OdometerTime Component Test</h2>
-	
-	<!-- This should display "14:00:00" from the datetime attribute -->
+	<!-- OdometerTime component: displays time from datetime attribute -->
+	<!-- The GitHub script registers this custom element -->
 	<odometer-time id="birthdayTimer" datetime="2026-12-10T14:00:00"></odometer-time>
 	
-	<div class="test-wrapper">
-		<p>If you see "14:00:00" above, the component is working.</p>
-		<p>If you see "--:--:--" or nothing, there's an issue with the component.</p>
+	<div class="countdown-wrapper">
+		<!-- Countdown display: shows days/hours/minutes/seconds remaining -->
+		<div id="countdownDisplay" class="label" style="font-size: 24px; margin: 10px 0;"></div>
+		<div id="hours" class="label">Hours: <span id="hoursValue">00</span></div>
+		<div id="minutes" class="label">Minutes: <span id="minutesValue">00</span></div>
+		<div id="seconds" class="label">Seconds: <span id="secondsValue">00</span></div>
 	</div>
+	
+	<!-- Birthday message: shown during December 10th in any timezone -->
+	<div id="happyBirthday" class="happy-birthday">HAPPY BIRTHDAY KUNO!!!</div>
+
+	<script>
+		// Function to get December 14:00 in the user's local timezone
+		function getTargetDateTime() {
+			const now = new Date();
+			const year = now.getFullYear();
+			const month = 9; // December (0-indexed: 0=Jan, 9=Dec)
+			const day = 10;
+			const hour = 14;
+			
+			// Create the target date at 14:00 in local timezone
+			const target = new Date(year, month, day, hour, 0, 0);
+			
+			// If the target time has already passed this year,
+			// schedule for next year
+			if (target <= now) {
+				const nextYearTarget = new Date(year + 1, month, day, hour, 0, 0);
+				return nextYearTarget;
+			}
+			
+			return target;
+		}
+
+		// Function to check if today is December 10th in user's timezone
+		function isBirthdayToday() {
+			const now = new Date();
+			const isDec10 = now.getMonth() === 9 && now.getDate() === 10;
+			return isDec10;
+		}
+
+		// Format time remaining into days-hours:minutes:seconds
+		function formatTimeRemaining(ms) {
+			const totalSeconds = Math.floor(ms / 1000);
+			const days = Math.floor(totalSeconds / 86400);
+			const hours = Math.floor((totalSeconds % 86400) / 3600);
+			const minutes = Math.floor((totalSeconds % 3600) / 60);
+			const seconds = totalSeconds % 60;
+			
+			return { days, hours, minutes, seconds };
+		}
+
+		// Update the timer
+		function updateTimer() {
+			const timerElement = document.getElementById('birthdayTimer');
+			const countdownDisplay = document.getElementById('countdownDisplay');
+			const hoursValue = document.getElementById('hoursValue');
+			const minutesValue = document.getElementById('minutesValue');
+			const secondsValue = document.getElementById('secondsValue');
+			const happyElement = document.getElementById('happyBirthday');
+
+			// If today is December 10th in user's timezone, show birthday message
+			// AND clear the odometer datetime to stop it from displaying
+			if (isBirthdayToday()) {
+				// Clear the odometer datetime to stop it from displaying time
+				timerElement.setAttribute('datetime', '');
+				timerElement.textContent = '';
+				countdownDisplay.textContent = '';
+				hoursValue.textContent = '00';
+				minutesValue.textContent = '00';
+				secondsValue.textContent = '00';
+				happyElement.style.display = 'block';
+				return;
+			}
+
+			// Hide birthday message
+			happyElement.style.display = 'none';
+
+			// Calculate time remaining
+			const target = getTargetDateTime();
+			const now = new Date();
+			const timeRemaining = target - now;
+
+			if (timeRemaining <= 0) {
+				// Target time has been reached - show "00:00:00" on odometer
+				// Set datetime to a past date to stop the countdown
+				timerElement.setAttribute('datetime', '1970-01-01T00:00:00');
+				countdownDisplay.textContent = '00:00:00';
+				hoursValue.textContent = '00';
+				minutesValue.textContent = '00';
+				secondsValue.textContent = '00';
+				happyElement.style.display = 'block';
+				return;
+			}
+
+			// Format and display time remaining
+			const { days, hours, minutes, seconds } = formatTimeRemaining(timeRemaining);
+			
+			// Update the odometer-time component - set datetime to target date
+			// The odometer-time will display the time from the datetime attribute
+			const targetDateStr = target.toISOString();
+			timerElement.setAttribute('datetime', targetDateStr);
+			
+			// Update the countdown display
+			countdownDisplay.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+			hoursValue.textContent = `${hours}`;
+			minutesValue.textContent = `${minutes}`;
+			secondsValue.textContent = `${seconds}`;
+		}
+
+		// Initial update and then every second
+		updateTimer();
+		setInterval(updateTimer, 1000);
+	</script>
 </body>
 </html>
