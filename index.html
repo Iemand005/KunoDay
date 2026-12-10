@@ -50,6 +50,12 @@
 		}
 		.snap span[is="odometer-track"] { transition: none !important; }
 
+		iframe {
+			position: absolute;
+			width: 100%;
+			height: 100%;
+		}
+
 		/* flying digits: each box swoops in from a different corner, then hovers */
 		.unit { animation: fly-in 1.2s cubic-bezier(.2, 1.25, .4, 1) backwards; }
 		.unit:nth-child(1) { --fx: -70vw; --fy: -60vh; --fr: -220deg; animation-delay: 0s; }
