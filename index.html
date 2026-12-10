@@ -1,160 +1,359 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Kuno Birthday Countdown</title>
-	<!-- Load the WebComponents script from GitHub - has the right header -->
-	<script src="https://iemand005.github.io/LVOS/Scripts/WebComponents.js"></script>
-	<style>
-		body {
-			font-family: sans-serif;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			height: 100vh;
-			margin: 0;
-			background: #1a1a2e;
-			color: #e94560;
-		}
-		.countdown-wrapper {
-			text-align: center;
-			padding: 20px;
-		}
-		.happy-birthday {
-			font-size: 24px;
-			margin-top: 20px;
-			display: none;
-		}
-		/* Style the odometer-time component - this is from the GitHub script's custom element */
-		odometer-time {
-			font-size: 48px;
-			padding: 20px 40px;
-			background: rgba(255,255,255,0.1);
-			border-radius: 10px;
-			min-width: 200px;
-			margin: 20px 0;
-			display: block;
-		}
-	</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuno's Birthday</title>
+<style>
+	:root {
+		--night: #1a1033; --panel: #2b1a55; --gold: #ffcf4a; --pink: #ff5d8f; --mint: #5ee6c0; --cream: #fff4e0;
+		--h: 76px;
+	}
+	* { box-sizing: border-box; }
+	html, body { height: 100%; margin: 0; }
+	body {
+		background: var(--night); color: var(--cream); overflow-x: hidden;
+		font-family: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+		display: grid; place-items: center; text-align: center; padding: 24px;
+	}
+	main { position: relative; z-index: 1; width: 100%; max-width: 900px; }
+	[hidden] { display: none !important; }
+	canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+	h1 {
+		margin: 0; font-weight: 900; line-height: .95; letter-spacing: .01em;
+		font-size: clamp(2.6rem, 11vw, 7.5rem); color: var(--gold);
+		text-shadow: .05em .05em 0 var(--pink);
+	}
+	h1 span { display: block; }
+	h1 .name { font-size: 1.25em; color: var(--cream); }
+	.note { margin: 2rem 0 0; font-size: 1.1rem; opacity: .75; }
+
+	h2 { margin: 0 0 1.5rem; font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 700; }
+	.clock { display: flex; justify-content: center; gap: clamp(10px, 3vw, 28px); }
+	.unit { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+	.unit label { font-size: .95rem; opacity: .8; }
+
+	/* odometer digits */
+	time[is="odometer-display"] {
+		height: var(--h); padding-inline: .3em; background: var(--panel); border-radius: 14px;
+		font-size: calc(var(--h) * .8); line-height: var(--h); font-weight: 800;
+		color: var(--gold); font-variant-numeric: tabular-nums;
+		box-shadow: inset 0 0 0 2px rgba(255,255,255,.08);
+	}
+	span[is="odometer-track"] {
+		display: block; flex: none; white-space: pre; line-height: var(--h);
+		transition: transform .9s cubic-bezier(.3, 1.4, .5, 1);
+	}
+	.snap span[is="odometer-track"] { transition: none !important; }
+
+	@media (max-width: 560px) { :root { --h: 52px; } }
+	@media (max-width: 380px) { :root { --h: 42px; } }
+	@media (prefers-reduced-motion: reduce) { span[is="odometer-track"] { transition: none; } }
+</style>
 </head>
 <body>
-	<!-- OdometerTime component: displays time from datetime attribute -->
-	<!-- The GitHub script registers this custom element -->
-	<odometer-time id="birthdayTimer" datetime="2026-12-10T14:00:00"></odometer-time>
-	
-	<div class="countdown-wrapper">
-		<!-- Countdown display: shows days/hours/minutes/seconds remaining -->
-		<div id="countdownDisplay" class="label" style="font-size: 24px; margin: 10px 0;"></div>
-		<div id="hours" class="label">Hours: <span id="hoursValue">00</span></div>
-		<div id="minutes" class="label">Minutes: <span id="minutesValue">00</span></div>
-		<div id="seconds" class="label">Seconds: <span id="secondsValue">00</span></div>
-	</div>
-	
-	<!-- Birthday message: shown during December 10th in any timezone -->
-	<div id="happyBirthday" class="happy-birthday">HAPPY BIRTHDAY KUNO!!!</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<main>
+	<section id="party" hidden>
+		<h1><span>Happy birthday</span><span class="name">Kuno!!!</span></h1>
+		<p class="note">The countdown to next year starts again tomorrow.</p>
+	</section>
 
-	<script>
-		// Function to get December 14:00 in the user's local timezone
-		function getTargetDateTime() {
-			const now = new Date();
-			const year = now.getFullYear();
-			const month = 9; // December (0-indexed: 0=Jan, 9=Dec)
-			const day = 10;
-			const hour = 14;
-			
-			// Create the target date at 14:00 in local timezone
-			const target = new Date(year, month, day, hour, 0, 0);
-			
-			// If the target time has already passed this year,
-			// schedule for next year
-			if (target <= now) {
-				const nextYearTarget = new Date(year + 1, month, day, hour, 0, 0);
-				return nextYearTarget;
+	<section id="countdown" hidden>
+		<h2>Kuno's birthday is in</h2>
+		<div class="clock" role="timer">
+			<div class="unit"><time is="odometer-display" data-unit="days" data-digits="3"></time><label>days</label></div>
+			<div class="unit"><time is="odometer-display" data-unit="hours" data-digits="2"></time><label>hours</label></div>
+			<div class="unit"><time is="odometer-display" data-unit="minutes" data-digits="2"></time><label>minutes</label></div>
+			<div class="unit"><time is="odometer-display" data-unit="seconds" data-digits="2"></time><label>seconds</label></div>
+		</div>
+		<p class="note">10 December</p>
+	</section>
+</main>
+
+<script>
+class WindowElement extends HTMLDivElement {
+
+	constructor() {
+		super();
+		/** @type {Dialog | null} */
+		this.dialog = null;
+	}
+
+	/** @param {boolean} [enable] Enable maximization @param {() => void} [onEnd] */
+	toggleMaximizedVT(enable, onEnd) {
+		this.style.viewTransitionName = "window-fullscreen";
+		document.activeViewTransition?.skipTransition();
+
+		const toggle = () => this.classList.toggle("maximized", enable);
+		if (!("startViewTransition" in document)) {
+			toggle();
+			if (onEnd) onEnd();
+			return;
+		}
+
+		var transition = document.startViewTransition(toggle);
+		transition.ready.catch(ev => console.warn("transition interrupted:", ev));
+
+		const dialog = this.dialog;
+		transition.finished.finally(() => {
+			if (dialog && dialog.maximizeAnimations <= 1)
+				this.style.viewTransitionName = "";
+			if (dialog) dialog.maximizeAnimations--;
+			if (onEnd) onEnd();
+		});
+	}
+}
+
+class OdometerDigit extends HTMLSpanElement {
+	constructor() { super(); this.lineHeight = 40; }
+	/** @param {number} digit Digit value */
+	set value(digit) { this.style.transform = `translateY(-${digit * this.lineHeight}px)`; }
+}
+
+class OdometerDisplay extends HTMLTimeElement {
+	constructor() {
+		super();
+		/** @type {OdometerDigit[]} @readonly */
+		this.tracks = [];
+	}
+
+	connectedCallback() {
+		this.textContent = "";
+		this.style.display = "flex";
+		this.style.overflow = "hidden";
+	}
+
+	/**
+	 * Rebuilds the tracks: one for every digit, the groups separated by a colon.
+	 * @param {number[]} groups Number of digits in each group
+	 */
+	buildTracks(groups) {
+		this.textContent = "";
+		this.tracks.length = 0;
+
+		const height = this.clientHeight;
+		groups.forEach((digits, group) => {
+			for (let i = 0; i < digits; i++) {
+				const track = document.createElement("span", { is: "odometer-track" });
+				track.textContent = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9";
+				if (track instanceof OdometerDigit) {
+					if (height > 0) track.lineHeight = height;
+					this.tracks.push(track);
+				}
+				this.appendChild(track);
 			}
-			
-			return target;
+			if (group < groups.length - 1) this.append(":");
+		});
+	}
+
+	/** @param {number} digits Number of digits */
+	init(digits) { this.buildTracks([digits]); }
+
+	/** @type {DigitGetter} */
+	getDigit = (value, pos) => Math.floor(value / Math.pow(10, pos)) % 10;
+
+	/** @param {number} value */
+	set value(value) { this.tracks.forEach((track, i) => track.value = this.getDigit(value, this.tracks.length - 1 - i)); }
+}
+
+class OdometerTime extends OdometerDisplay {
+
+	static get observedAttributes() { return ["datetime", "value"]; }
+
+	connectedCallback() {
+		if (!this.hasAttribute("value") && !this.hasAttribute("datetime") && this.textContent.trim())
+			this.setAttribute("value", this.textContent.trim());
+		this.buildTracks(this.groupSizes());
+		this.update();
+		this.style.overflow = "hidden";
+	}
+
+	/** Whether the digits come from the value attribute instead of the date. */
+	usingValue() { return this.hasAttribute("value"); }
+
+	/** The digits of each group: the groups of the value, or the hours, minutes and seconds. */
+	groups() {
+		if (!this.usingValue()) {
+			const date = new Date(this.dateTime);
+			return [date.getHours(), date.getMinutes(), date.getSeconds()].map(part => String(part || 0).padStart(2, "0"));
 		}
+		const parts = (this.getAttribute("value") || "00:00:00").split(":");
+		return parts.map((part, i) => String(parseInt(part, 10) || 0).padStart(i === 0 && parts.length === 4 ? 3 : 2, "0"));
+	}
 
-		// Function to check if today is December 10th in user's timezone
-		function isBirthdayToday() {
-			const now = new Date();
-			const isDec10 = now.getMonth() === 9 && now.getDate() === 10;
-			return isDec10;
+	/** The number of digits in each group. */
+	groupSizes() { return this.groups().map(group => group.length); }
+
+	/**
+	 * @param {string} name Name of the attribute
+	 * @param {string} oldValue Old value
+	 * @param {string} newValue New value
+	 */
+	attributeChangedCallback(name, oldValue, newValue) {
+		if (oldValue === newValue) return;
+		if (name === "value") return this.update();
+		if (name !== "datetime" || this.usingValue()) return;
+		if (this.tracks.length !== 6) this.buildTracks([2, 2, 2]);
+		this.update();
+	}
+
+	update() {
+		const digits = this.groups().join("").split("").map(Number);
+		this.tracks.forEach((track, i) => { if (digits[i] !== undefined) track.value = digits[i]; });
+	}
+}
+
+/** @type {CustomElementMap} */
+let customElems;
+/** @constant */
+const customs = customElems = {
+	"window-div": { constructor: WindowElement, extends: "div" },
+	"odometer-track": { constructor: OdometerDigit, extends: "span" },
+	"odometer-display": { constructor: OdometerDisplay, extends: "time" },
+	"odometer-time": { constructor: OdometerTime, extends: "time" }
+};
+
+Object.entries(customElems).forEach(([name, c]) => {
+	if (!customElements.get(name)) customElements.define(name, c.constructor, c);
+});
+
+class Modern {
+	/**
+	 * Moves an element into a picture-in-picture window, and back when it closes.
+	 * @param {HTMLElement} el The element to move
+	 * @param {(pipWindow: Window)=>void} callback Called when the window is open
+	 * @param {string|string[]} [stylesheets] The stylesheets the window should use
+	 */
+	static toggleElementPip(el, callback, stylesheets) {
+		const pip = window.documentPictureInPicture;
+		if (!pip) return console.warn("Document Picture-in-Picture not supported in this browser.");
+		pip.window?.close();
+
+		const rect = el.getBoundingClientRect();
+		pip.requestWindow({ width: Math.round(rect.width) || 400, height: Math.round(rect.height) || 300 }).then(pipWindow => {
+			const parent = el.parentNode, sibling = el.nextSibling;
+			const sheets = ["./Styles/pip.css"];
+			if (stylesheets) sheets.push(...(Array.isArray(stylesheets) ? stylesheets : [stylesheets]));
+
+			Modern.loadStylesheets(pipWindow, sheets).then(() => pipWindow.dispatchEvent(new Event("resize")));
+			pipWindow.document.body.appendChild(el);
+			pipWindow.addEventListener("pagehide", () => parent && (sibling ? parent.insertBefore(el, sibling) : parent.appendChild(el)), { once: true });
+			callback(pipWindow);
+		});
+	}
+
+	/**
+	 * Loads stylesheets into a picture-in-picture window. The window is a document
+	 * of its own, so it needs the styles it should have.
+	 * @param {Window} pipWindow The window to load the stylesheets into
+	 * @param {string[]} stylesheets The stylesheets to load
+	 */
+	static loadStylesheets(pipWindow, stylesheets) {
+		const head = pipWindow.document.head || pipWindow.document.documentElement;
+		return Promise.all(stylesheets.map(stylesheet => new Promise(resolve => {
+			const link = pipWindow.document.createElement("link");
+			link.rel = "stylesheet";
+			link.href = new URL(stylesheet, document.baseURI).href;
+			link.addEventListener("load", resolve, { once: true });
+			link.addEventListener("error", resolve, { once: true });
+			head.appendChild(link);
+		})));
+	}
+}
+</script>
+<script>
+(() => {
+	const MONTH = 11, DAY = 10; // 10 December (month is 0-based)
+
+	// Preview a date with ?now=2026-12-10T12:00 (the clock keeps ticking from there)
+	const fake = new URLSearchParams(location.search).get("now");
+	const offset = fake && !isNaN(new Date(fake)) ? new Date(fake) - Date.now() : 0;
+	const getNow = () => new Date(Date.now() + offset);
+
+	const party = document.getElementById("party");
+	const countdown = document.getElementById("countdown");
+	const displays = [...document.querySelectorAll("time[data-unit]")];
+	const pad = (n, len) => String(n).padStart(len, "0");
+
+	function build() {
+		displays.forEach(el => el.init?.(+el.dataset.digits));
+		void document.body.offsetWidth; // flush layout so digits can animate from 0
+	}
+
+	function show(el, value) {
+		if (el.tracks?.length) el.value = value;
+		else el.textContent = pad(value, +el.dataset.digits); // browsers without customized built-ins
+	}
+
+	let mode = "";
+	function tick() {
+		const now = getNow();
+		const birthday = now.getMonth() === MONTH && now.getDate() === DAY;
+		const next = birthday ? "party" : "countdown";
+		if (next !== mode) {
+			mode = next;
+			party.hidden = !birthday;
+			countdown.hidden = birthday;
+			if (birthday) startConfetti(); else stopConfetti();
+			if (!birthday) build();
 		}
+		if (birthday) return;
 
-		// Format time remaining into days-hours:minutes:seconds
-		function formatTimeRemaining(ms) {
-			const totalSeconds = Math.floor(ms / 1000);
-			const days = Math.floor(totalSeconds / 86400);
-			const hours = Math.floor((totalSeconds % 86400) / 3600);
-			const minutes = Math.floor((totalSeconds % 3600) / 60);
-			const seconds = totalSeconds % 60;
-			
-			return { days, hours, minutes, seconds };
-		}
+		let target = new Date(now.getFullYear(), MONTH, DAY);
+		if (now >= target) target = new Date(now.getFullYear() + 1, MONTH, DAY);
+		const s = Math.floor((target - now) / 1000);
+		const parts = { days: Math.floor(s / 86400), hours: Math.floor(s % 86400 / 3600), minutes: Math.floor(s % 3600 / 60), seconds: s % 60 };
+		displays.forEach(el => show(el, parts[el.dataset.unit]));
+	}
 
-		// Update the timer
-		function updateTimer() {
-			const timerElement = document.getElementById('birthdayTimer');
-			const countdownDisplay = document.getElementById('countdownDisplay');
-			const hoursValue = document.getElementById('hoursValue');
-			const minutesValue = document.getElementById('minutesValue');
-			const secondsValue = document.getElementById('secondsValue');
-			const happyElement = document.getElementById('happyBirthday');
+	// Rebuild digits when the size changes so the rolling distance stays exact
+	let resizeTimer;
+	addEventListener("resize", () => {
+		clearTimeout(resizeTimer);
+		resizeTimer = setTimeout(() => {
+			if (mode !== "countdown") return;
+			document.body.classList.add("snap");
+			build(); tick();
+			void document.body.offsetWidth;
+			document.body.classList.remove("snap");
+		}, 150);
+	});
 
-			// If today is December 10th in user's timezone, show birthday message
-			// AND clear the odometer datetime to stop it from displaying
-			if (isBirthdayToday()) {
-				// Clear the odometer datetime to stop it from displaying time
-				timerElement.setAttribute('datetime', '');
-				timerElement.textContent = '';
-				countdownDisplay.textContent = '';
-				hoursValue.textContent = '00';
-				minutesValue.textContent = '00';
-				secondsValue.textContent = '00';
-				happyElement.style.display = 'block';
-				return;
+	// Confetti
+	const canvas = document.getElementById("confetti"), ctx = canvas.getContext("2d");
+	const colors = ["#ffcf4a", "#ff5d8f", "#5ee6c0", "#fff4e0", "#8f7bff"];
+	let bits = [], raf = 0;
+	function fit() { canvas.width = innerWidth; canvas.height = innerHeight; }
+	function startConfetti() {
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		fit(); addEventListener("resize", fit);
+		bits = Array.from({ length: 160 }, () => ({
+			x: Math.random() * canvas.width, y: Math.random() * -canvas.height,
+			w: 6 + Math.random() * 8, h: 10 + Math.random() * 10, c: colors[Math.random() * colors.length | 0],
+			vy: 1.5 + Math.random() * 3, vx: Math.random() * 2 - 1, a: Math.random() * 6, va: Math.random() * .2 - .1
+		}));
+		const frame = () => {
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			for (const b of bits) {
+				b.y += b.vy; b.x += b.vx + Math.sin(b.a) * .8; b.a += b.va;
+				if (b.y > canvas.height + 20) { b.y = -20; b.x = Math.random() * canvas.width; }
+				ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
+				ctx.fillStyle = b.c; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
 			}
+			raf = requestAnimationFrame(frame);
+		};
+		frame();
+	}
+	function stopConfetti() {
+		cancelAnimationFrame(raf); removeEventListener("resize", fit);
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+	}
 
-			// Hide birthday message
-			happyElement.style.display = 'none';
-
-			// Calculate time remaining
-			const target = getTargetDateTime();
-			const now = new Date();
-			const timeRemaining = target - now;
-
-			if (timeRemaining <= 0) {
-				// Target time has been reached - show "00:00:00" on odometer
-				// Set datetime to a past date to stop the countdown
-				timerElement.setAttribute('datetime', '1970-01-01T00:00:00');
-				countdownDisplay.textContent = '00:00:00';
-				hoursValue.textContent = '00';
-				minutesValue.textContent = '00';
-				secondsValue.textContent = '00';
-				happyElement.style.display = 'block';
-				return;
-			}
-
-			// Format and display time remaining
-			const { days, hours, minutes, seconds } = formatTimeRemaining(timeRemaining);
-			
-			// Update the odometer-time component - set datetime to target date
-			// The odometer-time will display the time from the datetime attribute
-			const targetDateStr = target.toISOString();
-			timerElement.setAttribute('datetime', targetDateStr);
-			
-			// Update the countdown display
-			countdownDisplay.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
-			hoursValue.textContent = `${hours}`;
-			minutesValue.textContent = `${minutes}`;
-			secondsValue.textContent = `${seconds}`;
-		}
-
-		// Initial update and then every second
-		updateTimer();
-		setInterval(updateTimer, 1000);
-	</script>
+	tick();
+	setInterval(tick, 1000);
+})();
+</script>
 </body>
 </html>
